@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Focus — Time Blocking & Pomodoro</title>
+  <title>Daily Focus — Time Blocking, To-Do & Agenda</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -14,7 +14,7 @@
 
   <!-- Header & Progress Bar -->
   <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-20 shadow-md">
-    <div class="max-w-4xl mx-auto px-4 py-3.5">
+    <div class="max-w-5xl mx-auto px-4 py-3.5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <div class="flex items-center gap-2.5">
@@ -25,7 +25,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="pullFromCloud(true)" title="Tarik data terbaru dari Google Sheets" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 transition">
+          <button onclick="pullFromCloud(true)" title="Tarik data & kalender terbaru" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 transition">
             ↻ Sync
           </button>
           <div id="themeBadge" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950 text-emerald-300 border border-emerald-700/50">
@@ -47,9 +47,9 @@
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- Grid Atas: Pomodoro & 3 Prioritas Utama -->
+    <!-- BARIS 1: Pomodoro & 3 Prioritas Utama -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
       <!-- Modul 1: Timer Pomodoro -->
@@ -114,7 +114,55 @@
       </section>
     </div>
 
-    <!-- Modul 3: Time Blocking Harian -->
+    <!-- BARIS 2: To-Do List & Agenda Mendatang -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- Modul 3: To-Do List (Task Inbox) -->
+      <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">To-Do List (Daftar Tugas)</h2>
+            <p class="text-[11px] text-slate-500">Tugas lepas • Tetap tersimpan lintas hari</p>
+          </div>
+          <button onclick="clearCompletedTodos()" class="text-[11px] text-slate-400 hover:text-rose-400 underline">
+            Hapus Selesai
+          </button>
+        </div>
+
+        <form onsubmit="addTodo(event)" class="flex gap-2 mb-3">
+          <input type="text" id="newTodoText" required placeholder="Catat tugas lepas (mis: servis motor, bayar UT)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-2 rounded-lg transition shrink-0">
+            + Tugas
+          </button>
+        </form>
+
+        <div id="todoListContainer" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      </section>
+
+      <!-- Modul 4: Agenda Mendatang (Google Calendar + Manual) -->
+      <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Agenda Mendatang</h2>
+            <p class="text-[11px] text-slate-500">Otomatis Google Calendar (14 hari) + Input Manual</p>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800/60">G-Cal Sync</span>
+        </div>
+
+        <form onsubmit="addManualAgenda(event)" class="grid grid-cols-12 gap-1.5 mb-3">
+          <input type="date" id="newAgendaDate" required class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="newAgendaTime" placeholder="Jam (opt)" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="newAgendaTitle" required placeholder="Agenda / tenggat..." class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2 rounded-lg transition">
+            + Add
+          </button>
+        </form>
+
+        <div id="agendaListContainer" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      </section>
+    </div>
+
+    <!-- BARIS 3: Time Blocking Harian -->
     <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-700/70">
         <div>
@@ -164,6 +212,7 @@
     // --- 1. INISIALISASI TANGGAL & THEME DAY ---
     const daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const monthsIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const themeMap = {
       0: 'Akhir Pekan: Keluarga & Evaluasi Mingguan 15 Menit',
       1: 'Senin Malam: Fokus Materi & Diskusi Kuliah',
@@ -222,7 +271,7 @@
       'Keluarga': 'bg-rose-950 text-rose-300 border-rose-700/50'
     };
 
-    // --- 3. STATE MANAGEMENT & KALKULASI PERSENTASE ---
+    // --- 3. STATE MANAGEMENT ---
     let isDinasLuar = JSON.parse(localStorage.getItem('df_is_dinas')) || false;
     let blocks = JSON.parse(localStorage.getItem('df_blocks')) || JSON.parse(JSON.stringify(normalBlocksTemplate));
     let priorities = JSON.parse(localStorage.getItem('df_priorities')) || [
@@ -230,6 +279,9 @@
       { text: '', done: false },
       { text: '', done: false }
     ];
+    let todos = JSON.parse(localStorage.getItem('df_todos')) || [];
+    let manualAgendas = JSON.parse(localStorage.getItem('df_manual_agendas')) || [];
+    let gcalAgendas = JSON.parse(localStorage.getItem('df_gcal_agendas')) || [];
     let syncTimeout = null;
 
     function calculateProgress(prioList = priorities, blockList = blocks) {
@@ -238,17 +290,8 @@
       const blockDone = blockList.filter(b => b.done).length;
       const blockTotal = blockList.length || 1;
 
-      const prioScore = (prioDone / prioTotal) * 50;
-      const blockScore = (blockDone / blockTotal) * 50;
-      const totalPercent = Math.round(prioScore + blockScore);
-
-      return {
-        percent: totalPercent,
-        prioDone,
-        prioTotal,
-        blockDone,
-        blockTotal
-      };
+      const totalPercent = Math.round(((prioDone / prioTotal) * 50) + ((blockDone / blockTotal) * 50));
+      return { percent: totalPercent, prioDone, prioTotal, blockDone, blockTotal };
     }
 
     function updateProgressUI() {
@@ -278,14 +321,8 @@
       isDinasLuar = !isDinasLuar;
       const doneTimes = new Set(blocks.filter(b => b.done).map(b => b.time));
       const template = isDinasLuar ? dinasLuarBlocksTemplate : normalBlocksTemplate;
-      blocks = template.map(item => ({
-        ...item,
-        done: doneTimes.has(item.time)
-      }));
-
-      updateModeButtonUI();
-      renderBlocks();
-      updateProgressUI();
+      blocks = template.map(item => ({ ...item, done: doneTimes.has(item.time) }));
+      renderAllUI();
       scheduleCloudPush();
     }
 
@@ -307,6 +344,9 @@
       localStorage.setItem('df_is_dinas', JSON.stringify(isDinasLuar));
       localStorage.setItem('df_blocks', JSON.stringify(blocks));
       localStorage.setItem('df_priorities', JSON.stringify(priorities));
+      localStorage.setItem('df_todos', JSON.stringify(todos));
+      localStorage.setItem('df_manual_agendas', JSON.stringify(manualAgendas));
+      localStorage.setItem('df_gcal_agendas', JSON.stringify(gcalAgendas));
     }
 
     // --- 4. ARSIP LOG HARIAN & CLOUD SYNC ---
@@ -323,6 +363,7 @@
           blocksSummary: `${oldStats.blockDone}/${oldStats.blockTotal}`
         };
 
+        // Reset hanya Prioritas & Time Blocking harian; To-Do & Agenda tetap dipertahankan
         isDinasLuar = false;
         blocks = JSON.parse(JSON.stringify(normalBlocksTemplate));
         priorities = [
@@ -349,10 +390,6 @@
     }
 
     async function pushToCloud(archiveLog = null) {
-      if (!API_URL || API_URL.includes('PASTE_URL')) {
-        setSyncStatus('Mode Lokal (URL belum diisi)', 'neutral');
-        return;
-      }
       setSyncStatus('Menyimpan ke Cloud...', 'syncing');
       try {
         const payload = {
@@ -362,7 +399,9 @@
             lastDateIndo: formattedDateIndo,
             isDinasLuar: isDinasLuar,
             priorities: priorities,
-            blocks: blocks
+            blocks: blocks,
+            todos: todos,
+            manualAgendas: manualAgendas
           }
         };
         const res = await fetch(API_URL, {
@@ -382,24 +421,21 @@
     }
 
     async function pullFromCloud(manual = false) {
-      if (!API_URL || API_URL.includes('PASTE_URL')) {
-        setSyncStatus('Mode Lokal (URL belum diisi)', 'neutral');
-        checkAndPrepareDailyRollover(
-          localStorage.getItem('df_last_date'),
-          localStorage.getItem('df_last_date_indo'),
-          priorities,
-          blocks,
-          isDinasLuar
-        );
-        renderAllUI();
-        return;
-      }
-
-      setSyncStatus(manual ? 'Menarik data...' : 'Sinkronisasi...', 'syncing');
+      setSyncStatus(manual ? 'Menarik data & kalender...' : 'Sinkronisasi...', 'syncing');
       try {
         const res = await fetch(API_URL);
-        const data = await res.json();
+        const raw = await res.json();
+
+        // Mendukung format baru ({ state, calendarEvents }) maupun format lama
+        const data = raw.state ? raw.state : raw;
+        if (Array.isArray(raw.calendarEvents)) {
+          gcalAgendas = raw.calendarEvents;
+        }
+
         if (data && !data.empty && data.blocks && data.priorities) {
+          todos = Array.isArray(data.todos) ? data.todos : todos;
+          manualAgendas = Array.isArray(data.manualAgendas) ? data.manualAgendas : manualAgendas;
+
           const rolledOver = checkAndPrepareDailyRollover(
             data.lastDate,
             data.lastDateIndo,
@@ -418,6 +454,7 @@
           renderAllUI();
         } else {
           saveLocalState();
+          renderAllUI();
           await pushToCloud(null);
         }
       } catch (err) {
@@ -425,7 +462,148 @@
       }
     }
 
-    // --- 5. RENDER UI KOMPONEN ---
+    // --- 5. LOGIKA TO-DO LIST ---
+    function renderTodos() {
+      const container = document.getElementById('todoListContainer');
+      if (!todos.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada daftar tugas lepas.</p>`;
+        return;
+      }
+      container.innerHTML = '';
+      todos.forEach((todo, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700/70 px-3 py-2 rounded-lg';
+        div.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <input type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggleTodo(${idx})" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer shrink-0" />
+            <span class="text-xs truncate ${todo.done ? 'checked-text' : 'text-slate-200'}">${todo.text}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${!todo.done ? `<button onclick="promoteTodoToPriority(${idx})" title="Pindahkan ke 3 Prioritas Utama" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800/60 hover:bg-sky-900">↑ Prio</button>` : ''}
+            <button onclick="deleteTodo(${idx})" title="Hapus" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addTodo(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newTodoText');
+      const text = inp.value.trim();
+      if (!text) return;
+      todos.unshift({ id: Date.now(), text, done: false });
+      inp.value = '';
+      renderTodos();
+      scheduleCloudPush();
+    }
+
+    function toggleTodo(idx) {
+      todos[idx].done = !todos[idx].done;
+      renderTodos();
+      scheduleCloudPush();
+    }
+
+    function deleteTodo(idx) {
+      todos.splice(idx, 1);
+      renderTodos();
+      scheduleCloudPush();
+    }
+
+    function clearCompletedTodos() {
+      todos = todos.filter(t => !t.done);
+      renderTodos();
+      scheduleCloudPush();
+    }
+
+    function promoteTodoToPriority(idx) {
+      const emptySlot = priorities.findIndex(p => !p.text.trim());
+      if (emptySlot === -1) {
+        alert('Ketiga kotak Prioritas Utama hari ini sudah terisi penuh. Selesaikan atau kosongkan salah satu dulu.');
+        return;
+      }
+      priorities[emptySlot] = { text: todos[idx].text, done: false };
+      todos.splice(idx, 1);
+      renderAllUI();
+      scheduleCloudPush();
+    }
+
+    // --- 6. LOGIKA AGENDA (GABUNGAN GOOGLE CALENDAR + MANUAL) ---
+    function getCountdownBadge(dateStr) {
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const targetDate = new Date(y, m - 1, d);
+      const diffDays = Math.round((targetDate - todayMidnight) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) return { label: 'Lewat', cls: 'bg-slate-800 text-slate-400 border-slate-700' };
+      if (diffDays === 0) return { label: 'Hari Ini', cls: 'bg-rose-950 text-rose-300 border-rose-700/60' };
+      if (diffDays === 1) return { label: 'Besok', cls: 'bg-amber-950 text-amber-300 border-amber-700/60' };
+      return { label: `H-${diffDays}`, cls: 'bg-emerald-950 text-emerald-300 border-emerald-800/60' };
+    }
+
+    function formatShortDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${d} ${monthsShort[m - 1]}`;
+    }
+
+    function renderAgendas() {
+      const container = document.getElementById('agendaListContainer');
+      const combined = [
+        ...gcalAgendas.map(a => ({ ...a, source: 'gcal' })),
+        ...manualAgendas.map((a, idx) => ({ ...a, source: 'manual', manualIdx: idx }))
+      ].sort((a, b) => a.date.localeCompare(b.date));
+
+      if (!combined.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Tidak ada agenda dalam 14 hari ke depan.</p>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      combined.forEach(item => {
+        const badge = getCountdownBadge(item.date);
+        const isGcal = item.source === 'gcal';
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700/70 px-3 py-2 rounded-lg';
+        div.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ${badge.cls}">${badge.label}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-slate-100 truncate">${item.title}</p>
+              <p class="text-[10px] text-slate-400">${formatShortDate(item.date)}${item.time ? ' • ' + item.time : ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${isGcal ? 'bg-sky-950 text-sky-300' : 'bg-purple-950 text-purple-300'}">
+              ${isGcal ? 'G-Cal' : 'Manual'}
+            </span>
+            ${!isGcal ? `<button onclick="deleteManualAgenda(${item.manualIdx})" title="Hapus agenda" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>` : ''}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addManualAgenda(e) {
+      e.preventDefault();
+      const date = document.getElementById('newAgendaDate').value;
+      const time = document.getElementById('newAgendaTime').value.trim();
+      const title = document.getElementById('newAgendaTitle').value.trim();
+      if (!date || !title) return;
+
+      manualAgendas.push({ id: Date.now(), date, time, title, source: 'manual' });
+      document.getElementById('newAgendaTime').value = '';
+      document.getElementById('newAgendaTitle').value = '';
+      renderAgendas();
+      scheduleCloudPush();
+    }
+
+    function deleteManualAgenda(idx) {
+      manualAgendas.splice(idx, 1);
+      renderAgendas();
+      scheduleCloudPush();
+    }
+
+    // --- 7. RENDER PRIORITAS & TIME BLOCKING ---
     function loadPrioritiesUI() {
       for (let i = 0; i < 3; i++) {
         const cb = document.getElementById(`prioCheck${i}`);
@@ -473,6 +651,8 @@
     function renderAllUI() {
       updateModeButtonUI();
       loadPrioritiesUI();
+      renderTodos();
+      renderAgendas();
       renderBlocks();
       updateProgressUI();
     }
@@ -512,7 +692,7 @@
       }
     }
 
-    // --- 6. LOGIKA TIMER POMODORO & AUDIO BEEP ---
+    // --- 8. LOGIKA TIMER POMODORO & AUDIO BEEP ---
     let timerSeconds = 25 * 60;
     let timerInterval = null;
     let isRunning = false;
@@ -537,7 +717,7 @@
       const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
       const secs = (timerSeconds % 60).toString().padStart(2, '0');
       document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
-      document.title = isRunning ? `(${mins}:${secs}) Daily Focus` : 'Daily Focus — Time Blocking & Pomodoro';
+      document.title = isRunning ? `(${mins}:${secs}) Daily Focus` : 'Daily Focus — Time Blocking, To-Do & Agenda';
     }
 
     function setTimerMode(mode) {
