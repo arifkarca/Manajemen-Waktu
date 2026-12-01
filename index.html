@@ -158,8 +158,8 @@
   </main>
 
   <script>
-    // === TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI ===
-    const API_URL = 'PASTE_URL_WEB_APP_ANDA_DISINI';
+    // === URL WEB APP GOOGLE APPS SCRIPT ANDA ===
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyB3GqmhU7YMc_uRhTBkOVrZPl0nsa9Edl-SmPm8PtNyCA3pURjg9951j6WZtFU8JY/exec';
 
     // --- 1. INISIALISASI TANGGAL & THEME DAY ---
     const daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -276,7 +276,6 @@
 
     function toggleDinasLuar() {
       isDinasLuar = !isDinasLuar;
-      // Pertahankan status centang blok non-kantor (pagi & malam) jika memungkinkan
       const doneTimes = new Set(blocks.filter(b => b.done).map(b => b.time));
       const template = isDinasLuar ? dinasLuarBlocksTemplate : normalBlocksTemplate;
       blocks = template.map(item => ({
@@ -313,7 +312,6 @@
     // --- 4. ARSIP LOG HARIAN & CLOUD SYNC ---
     function checkAndPrepareDailyRollover(savedDateKey, savedDateIndo, savedPrios, savedBlocks, savedModeDinas) {
       if (savedDateKey && savedDateKey !== todayKey) {
-        // Hitung skor hari kemarin sebelum di-reset untuk diarsipkan ke Log_Harian
         const oldStats = calculateProgress(savedPrios, savedBlocks);
         const archivePayload = {
           date: savedDateIndo || savedDateKey,
@@ -325,7 +323,6 @@
           blocksSummary: `${oldStats.blockDone}/${oldStats.blockTotal}`
         };
 
-        // Reset ke Mode Kantor Normal dan 0% untuk hari yang baru
         isDinasLuar = false;
         blocks = JSON.parse(JSON.stringify(normalBlocksTemplate));
         priorities = [
