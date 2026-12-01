@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Focus — Time Blocking & Pomodoro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .checked-text { text-decoration: line-through; color: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-14">
+
+  <!-- Header & Progress Bar -->
+  <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-20 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg font-bold text-emerald-400 tracking-tight">Daily Focus Hub</h1>
+            <span id="syncIndicator" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300">Menghubungkan...</span>
+          </div>
+          <p id="currentDateText" class="text-xs text-slate-400 mt-0.5">Memuat tanggal...</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="pullFromCloud(true)" title="Tarik data terbaru dari Google Sheets" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 transition">
+            ↻ Sync
+          </button>
+          <div id="themeBadge" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950 text-emerald-300 border border-emerald-700/50">
+            Tema Malam: Memuat...
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar Harian -->
+      <div class="mt-3 pt-2.5 border-t border-slate-700/70">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-slate-400 font-medium">Progres Hari Ini <span id="progressDetail" class="text-slate-500 ml-1">(0/3 Prioritas • 0/14 Blok)</span></span>
+          <span id="progressPercentText" class="font-mono font-bold text-emerald-400">0%</span>
+        </div>
+        <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-700/80">
+          <div id="progressBarFill" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- Grid Atas: Pomodoro & 3 Prioritas Utama -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- Modul 1: Timer Pomodoro -->
+      <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Timer Pomodoro</h2>
+            <div class="space-x-1">
+              <button onclick="setTimerMode('focus')" id="btnModeFocus" class="px-2.5 py-1 text-xs rounded-md bg-emerald-600 text-white font-medium">Fokus 25m</button>
+              <button onclick="setTimerMode('break')" id="btnModeBreak" class="px-2.5 py-1 text-xs rounded-md bg-slate-700 text-slate-300 hover:bg-slate-600">Istirahat 5m</button>
+            </div>
+          </div>
+
+          <div class="text-center my-6">
+            <div id="timerDisplay" class="text-6xl font-mono font-bold tracking-tight text-white">25:00</div>
+            <p id="timerStatus" class="text-xs text-slate-400 mt-2">Siap untuk 1 sesi fokus penuh (25 menit)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btnStartPause" onclick="toggleTimer()" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+            Mulai
+          </button>
+          <button onclick="resetTimer()" class="w-full py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-sm transition">
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- Modul 2: 3 Prioritas Utama -->
+      <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">3 Prioritas Utama (Bobot 50%)</h2>
+          <span class="text-xs text-slate-500">Inti Hari Ini</span>
+        </div>
+
+        <div class="space-y-3" id="prioritiesContainer">
+          <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700/80">
+            <label class="text-[11px] font-semibold uppercase text-sky-400 block mb-1">1. Pekerjaan Utama (Kantor)</label>
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="prioCheck0" onchange="handlePrioritiesChange()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+              <input type="text" id="prioText0" oninput="handlePrioritiesChange()" placeholder="1 target krusial sebelum pulang 16.00..." class="w-full bg-transparent text-sm text-slate-100 focus:outline-none border-b border-transparent focus:border-slate-600 pb-0.5" />
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700/80">
+            <label class="text-[11px] font-semibold uppercase text-amber-400 block mb-1">2. Kuliah / Pengembangan Diri</label>
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="prioCheck1" onchange="handlePrioritiesChange()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+              <input type="text" id="prioText1" oninput="handlePrioritiesChange()" placeholder="Contoh: Baca modul / diskusi tuton..." class="w-full bg-transparent text-sm text-slate-100 focus:outline-none border-b border-transparent focus:border-slate-600 pb-0.5" />
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700/80">
+            <label class="text-[11px] font-semibold uppercase text-rose-400 block mb-1">3. Keluarga / Urusan Pribadi</label>
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" id="prioCheck2" onchange="handlePrioritiesChange()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+              <input type="text" id="prioText2" oninput="handlePrioritiesChange()" placeholder="Contoh: Dampingi anak / cek kendaraan..." class="w-full bg-transparent text-sm text-slate-100 focus:outline-none border-b border-transparent focus:border-slate-600 pb-0.5" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modul 3: Time Blocking Harian -->
+    <section class="bg-slate-800 rounded-xl p-5 border border-slate-700 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Jadwal Time Blocking (Bobot 50%)</h2>
+          <p class="text-xs text-slate-500">Pulang pukul 16.00 WIB • Centang setiap blok yang selesai</p>
+        </div>
+
+        <!-- Saklar Mode Dinas Luar -->
+        <div class="flex items-center gap-3 self-start sm:self-auto">
+          <button id="btnToggleDinas" onclick="toggleDinasLuar()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-900 text-slate-300 border-slate-600 hover:border-amber-500">
+            <span id="dinasDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="dinasLabel">Mode: Kantor Normal</span>
+          </button>
+          <button onclick="resetToCurrentModeTemplate()" class="text-xs text-slate-400 hover:text-emerald-400 underline">
+            Reset Jadwal
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Tambah Blok Baru -->
+      <form onsubmit="addBlock(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-5 bg-slate-900/60 p-3 rounded-lg border border-slate-700/70">
+        <input type="text" id="newTime" required placeholder="Jam (mis: 10.00 - 11.30)" class="sm:col-span-3 bg-slate-800 border border-slate-700 rounded px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+        <input type="text" id="newTitle" required placeholder="Tambah blok aktivitas khusus..." class="sm:col-span-5 bg-slate-800 border border-slate-700 rounded px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+        <select id="newCategory" class="sm:col-span-2 bg-slate-800 border border-slate-700 rounded px-2 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="Kantor">Kantor</option>
+          <option value="Dinas Luar">Dinas Luar</option>
+          <option value="Komuter">Komuter</option>
+          <option value="Kuliah">Kuliah</option>
+          <option value="Proyek">Proyek</option>
+          <option value="Keluarga">Keluarga</option>
+        </select>
+        <button type="submit" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2 rounded transition">
+          + Tambah
+        </button>
+      </form>
+
+      <!-- Daftar Blok Waktu -->
+      <div id="blocksList" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // === TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI ===
+    const API_URL = 'PASTE_URL_WEB_APP_ANDA_DISINI';
+
+    // --- 1. INISIALISASI TANGGAL & THEME DAY ---
+    const daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const monthsIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const themeMap = {
+      0: 'Akhir Pekan: Keluarga & Evaluasi Mingguan 15 Menit',
+      1: 'Senin Malam: Fokus Materi & Diskusi Kuliah',
+      2: 'Selasa Malam: Fokus Proyek Teknis / Otomasi / Hobi',
+      3: 'Rabu Malam: Fokus Tugas & Latihan Ujian Kuliah',
+      4: 'Kamis Malam: Fokus Proyek Pribadi / Perawatan Aset',
+      5: 'Jumat Malam: Waktu Keluarga & Istirahat Penuh',
+      6: 'Sabtu: Keluarga, Hobi & Urusan Rumah Tangga'
+    };
+
+    const now = new Date();
+    const todayKey = now.toDateString();
+    const formattedDateIndo = `${daysIndo[now.getDay()]}, ${now.getDate()} ${monthsIndo[now.getMonth()]} ${now.getFullYear()}`;
+    document.getElementById('currentDateText').textContent = formattedDateIndo;
+    document.getElementById('themeBadge').textContent = themeMap[now.getDay()];
+
+    // --- 2. TEMPLATE JADWAL TETAP (PULANG 16.00 WIB) ---
+    const normalBlocksTemplate = [
+      { id: 1, time: '05.30 - 06.00', title: 'Persiapan Pagi & Berangkat ke Park & Ride', category: 'Keluarga', done: false },
+      { id: 2, time: '06.00 - 07.30', title: 'Perjalanan Komuter Pagi (Baca Modul / Diskusi Tuton di HP)', category: 'Komuter', done: false },
+      { id: 3, time: '07.30 - 08.00', title: 'Morning Setup & Tentukan 1 Target Terberat Hari Ini', category: 'Kantor', done: false },
+      { id: 4, time: '08.00 - 10.00', title: 'Deep Work Kantor Sesi 1 (Eat That Frog — Tanpa Distraksi)', category: 'Kantor', done: false },
+      { id: 5, time: '10.00 - 12.00', title: 'Koordinasi Teknis, Rapat & Tindak Lanjut Unit', category: 'Kantor', done: false },
+      { id: 6, time: '12.00 - 13.00', title: 'Istirahat, Ibadah & Makan Siang (Lepas Layar Kerja)', category: 'Keluarga', done: false },
+      { id: 7, time: '13.00 - 15.00', title: 'Deep Work Kantor Sesi 2 (Laporan, Rekap & Bahan Paparan)', category: 'Kantor', done: false },
+      { id: 8, time: '15.00 - 15.30', title: 'Administrasi, Disposisi & Balasan Pesan Kerja', category: 'Kantor', done: false },
+      { id: 9, time: '15.30 - 16.00', title: 'Wrap-up Harian & Catat 1 Fokus Esok Pagi', category: 'Kantor', done: false },
+      { id: 10, time: '16.00 - 18.00', title: 'Perjalanan Komuter Pulang (Bereskan Chat Ringan)', category: 'Komuter', done: false },
+      { id: 11, time: '18.00 - 19.00', title: 'Mandi, Ibadah & Transisi Rumah', category: 'Keluarga', done: false },
+      { id: 12, time: '19.00 - 20.30', title: 'Makan Malam & Waktu Penuh Keluarga (Bebas Kerja)', category: 'Keluarga', done: false },
+      { id: 13, time: '20.30 - 21.30', title: 'Sesi Fokus Malam Sesuai Theme Day (Max 2x Pomodoro)', category: 'Proyek', done: false },
+      { id: 14, time: '21.30 - 22.00', title: 'Wind Down & Persiapan Perlengkapan Besok', category: 'Keluarga', done: false }
+    ];
+
+    const dinasLuarBlocksTemplate = [
+      { id: 1, time: '05.30 - 06.00', title: 'Persiapan Pagi & Perlengkapan Dinas Luar', category: 'Keluarga', done: false },
+      { id: 2, time: '06.00 - 07.30', title: 'Perjalanan Pagi / Transit Menuju Lokasi Agenda', category: 'Komuter', done: false },
+      { id: 3, time: '07.30 - 10.00', title: 'Perjalanan Lokasi & Persiapan Materi Rapat Luar', category: 'Dinas Luar', done: false },
+      { id: 4, time: '10.00 - 12.00', title: 'Agenda Rapat / Kunjungan Luar (Sesi Pagi)', category: 'Dinas Luar', done: false },
+      { id: 5, time: '12.00 - 13.00', title: 'Istirahat, Ibadah & Makan Siang', category: 'Keluarga', done: false },
+      { id: 6, time: '13.00 - 15.30', title: 'Agenda Rapat / Koordinasi Luar (Sesi Siang)', category: 'Dinas Luar', done: false },
+      { id: 7, time: '15.30 - 16.00', title: 'Catat Poin Tindak Lanjut Rapat & Perjalanan Kembali', category: 'Dinas Luar', done: false },
+      { id: 8, time: '16.00 - 18.00', title: 'Perjalanan Pulang ke Rumah', category: 'Komuter', done: false },
+      { id: 9, time: '18.00 - 19.00', title: 'Mandi, Ibadah & Transisi Rumah', category: 'Keluarga', done: false },
+      { id: 10, time: '19.00 - 20.30', title: 'Makan Malam & Waktu Penuh Keluarga', category: 'Keluarga', done: false },
+      { id: 11, time: '20.30 - 21.30', title: 'Sesi Fokus Malam Ringan (1x Pomodoro / Evaluasi)', category: 'Proyek', done: false },
+      { id: 12, time: '21.30 - 22.00', title: 'Wind Down & Persiapan Esok Hari', category: 'Keluarga', done: false }
+    ];
+
+    const categoryColors = {
+      'Kantor': 'bg-sky-950 text-sky-300 border-sky-700/50',
+      'Dinas Luar': 'bg-amber-950 text-amber-300 border-amber-700/50',
+      'Komuter': 'bg-purple-950 text-purple-300 border-purple-700/50',
+      'Kuliah': 'bg-orange-950 text-orange-300 border-orange-700/50',
+      'Proyek': 'bg-emerald-950 text-emerald-300 border-emerald-700/50',
+      'Keluarga': 'bg-rose-950 text-rose-300 border-rose-700/50'
+    };
+
+    // --- 3. STATE MANAGEMENT & KALKULASI PERSENTASE ---
+    let isDinasLuar = JSON.parse(localStorage.getItem('df_is_dinas')) || false;
+    let blocks = JSON.parse(localStorage.getItem('df_blocks')) || JSON.parse(JSON.stringify(normalBlocksTemplate));
+    let priorities = JSON.parse(localStorage.getItem('df_priorities')) || [
+      { text: '', done: false },
+      { text: '', done: false },
+      { text: '', done: false }
+    ];
+    let syncTimeout = null;
+
+    function calculateProgress(prioList = priorities, blockList = blocks) {
+      const prioDone = prioList.filter(p => p.done).length;
+      const prioTotal = prioList.length || 3;
+      const blockDone = blockList.filter(b => b.done).length;
+      const blockTotal = blockList.length || 1;
+
+      const prioScore = (prioDone / prioTotal) * 50;
+      const blockScore = (blockDone / blockTotal) * 50;
+      const totalPercent = Math.round(prioScore + blockScore);
+
+      return {
+        percent: totalPercent,
+        prioDone,
+        prioTotal,
+        blockDone,
+        blockTotal
+      };
+    }
+
+    function updateProgressUI() {
+      const stats = calculateProgress();
+      document.getElementById('progressPercentText').textContent = `${stats.percent}%`;
+      document.getElementById('progressBarFill').style.width = `${stats.percent}%`;
+      document.getElementById('progressDetail').textContent = `(${stats.prioDone}/${stats.prioTotal} Prioritas • ${stats.blockDone}/${stats.blockTotal} Blok)`;
+    }
+
+    function updateModeButtonUI() {
+      const btn = document.getElementById('btnToggleDinas');
+      const dot = document.getElementById('dinasDot');
+      const lbl = document.getElementById('dinasLabel');
+
+      if (isDinasLuar) {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-950/80 text-amber-300 border-amber-600';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        lbl.textContent = 'Mode: Dinas / Rapat Luar';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-900 text-slate-300 border-slate-600 hover:border-emerald-500';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        lbl.textContent = 'Mode: Kantor Normal';
+      }
+    }
+
+    function toggleDinasLuar() {
+      isDinasLuar = !isDinasLuar;
+      // Pertahankan status centang blok non-kantor (pagi & malam) jika memungkinkan
+      const doneTimes = new Set(blocks.filter(b => b.done).map(b => b.time));
+      const template = isDinasLuar ? dinasLuarBlocksTemplate : normalBlocksTemplate;
+      blocks = template.map(item => ({
+        ...item,
+        done: doneTimes.has(item.time)
+      }));
+
+      updateModeButtonUI();
+      renderBlocks();
+      updateProgressUI();
+      scheduleCloudPush();
+    }
+
+    function setSyncStatus(text, type = 'neutral') {
+      const el = document.getElementById('syncIndicator');
+      el.textContent = text;
+      const styles = {
+        neutral: 'bg-slate-700 text-slate-300',
+        syncing: 'bg-amber-950 text-amber-300 border border-amber-700/50',
+        ok: 'bg-emerald-950 text-emerald-300 border border-emerald-700/50',
+        err: 'bg-rose-950 text-rose-300 border border-rose-700/50'
+      };
+      el.className = `text-[11px] px-2 py-0.5 rounded ${styles[type] || styles.neutral}`;
+    }
+
+    function saveLocalState() {
+      localStorage.setItem('df_last_date', todayKey);
+      localStorage.setItem('df_last_date_indo', formattedDateIndo);
+      localStorage.setItem('df_is_dinas', JSON.stringify(isDinasLuar));
+      localStorage.setItem('df_blocks', JSON.stringify(blocks));
+      localStorage.setItem('df_priorities', JSON.stringify(priorities));
+    }
+
+    // --- 4. ARSIP LOG HARIAN & CLOUD SYNC ---
+    function checkAndPrepareDailyRollover(savedDateKey, savedDateIndo, savedPrios, savedBlocks, savedModeDinas) {
+      if (savedDateKey && savedDateKey !== todayKey) {
+        // Hitung skor hari kemarin sebelum di-reset untuk diarsipkan ke Log_Harian
+        const oldStats = calculateProgress(savedPrios, savedBlocks);
+        const archivePayload = {
+          date: savedDateIndo || savedDateKey,
+          mode: savedModeDinas ? 'Dinas Luar' : 'Kantor Normal',
+          percentage: oldStats.percent,
+          prio1: `${savedPrios[0]?.done ? '[✓]' : '[ ]'} ${savedPrios[0]?.text || '-'}`,
+          prio2: `${savedPrios[1]?.done ? '[✓]' : '[ ]'} ${savedPrios[1]?.text || '-'}`,
+          prio3: `${savedPrios[2]?.done ? '[✓]' : '[ ]'} ${savedPrios[2]?.text || '-'}`,
+          blocksSummary: `${oldStats.blockDone}/${oldStats.blockTotal}`
+        };
+
+        // Reset ke Mode Kantor Normal dan 0% untuk hari yang baru
+        isDinasLuar = false;
+        blocks = JSON.parse(JSON.stringify(normalBlocksTemplate));
+        priorities = [
+          { text: '', done: false },
+          { text: '', done: false },
+          { text: '', done: false }
+        ];
+
+        saveLocalState();
+        pushToCloud(archivePayload);
+        return true;
+      }
+      return false;
+    }
+
+    function scheduleCloudPush() {
+      saveLocalState();
+      updateProgressUI();
+      setSyncStatus('Menyimpan...', 'syncing');
+      clearTimeout(syncTimeout);
+      syncTimeout = setTimeout(() => {
+        pushToCloud(null);
+      }, 900);
+    }
+
+    async function pushToCloud(archiveLog = null) {
+      if (!API_URL || API_URL.includes('PASTE_URL')) {
+        setSyncStatus('Mode Lokal (URL belum diisi)', 'neutral');
+        return;
+      }
+      setSyncStatus('Menyimpan ke Cloud...', 'syncing');
+      try {
+        const payload = {
+          archiveLog: archiveLog,
+          state: {
+            lastDate: todayKey,
+            lastDateIndo: formattedDateIndo,
+            isDinasLuar: isDinasLuar,
+            priorities: priorities,
+            blocks: blocks
+          }
+        };
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          setSyncStatus(archiveLog ? 'Arsip Tersimpan & Sync ✓' : 'Tersinkronisasi ✓', 'ok');
+        } else {
+          setSyncStatus('Gagal Sync', 'err');
+        }
+      } catch (err) {
+        setSyncStatus('Offline (Tersimpan Lokal)', 'err');
+      }
+    }
+
+    async function pullFromCloud(manual = false) {
+      if (!API_URL || API_URL.includes('PASTE_URL')) {
+        setSyncStatus('Mode Lokal (URL belum diisi)', 'neutral');
+        checkAndPrepareDailyRollover(
+          localStorage.getItem('df_last_date'),
+          localStorage.getItem('df_last_date_indo'),
+          priorities,
+          blocks,
+          isDinasLuar
+        );
+        renderAllUI();
+        return;
+      }
+
+      setSyncStatus(manual ? 'Menarik data...' : 'Sinkronisasi...', 'syncing');
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data && !data.empty && data.blocks && data.priorities) {
+          const rolledOver = checkAndPrepareDailyRollover(
+            data.lastDate,
+            data.lastDateIndo,
+            data.priorities,
+            data.blocks,
+            data.isDinasLuar
+          );
+
+          if (!rolledOver) {
+            isDinasLuar = !!data.isDinasLuar;
+            blocks = data.blocks;
+            priorities = data.priorities;
+            saveLocalState();
+            setSyncStatus('Tersinkronisasi ✓', 'ok');
+          }
+          renderAllUI();
+        } else {
+          saveLocalState();
+          await pushToCloud(null);
+        }
+      } catch (err) {
+        setSyncStatus('Offline (Data Lokal)', 'err');
+      }
+    }
+
+    // --- 5. RENDER UI KOMPONEN ---
+    function loadPrioritiesUI() {
+      for (let i = 0; i < 3; i++) {
+        const cb = document.getElementById(`prioCheck${i}`);
+        const inp = document.getElementById(`prioText${i}`);
+        cb.checked = priorities[i]?.done || false;
+        inp.value = priorities[i]?.text || '';
+        inp.classList.toggle('checked-text', cb.checked);
+      }
+    }
+
+    function handlePrioritiesChange() {
+      for (let i = 0; i < 3; i++) {
+        const cb = document.getElementById(`prioCheck${i}`);
+        const inp = document.getElementById(`prioText${i}`);
+        priorities[i] = { text: inp.value, done: cb.checked };
+        inp.classList.toggle('checked-text', cb.checked);
+      }
+      scheduleCloudPush();
+    }
+
+    function renderBlocks() {
+      const list = document.getElementById('blocksList');
+      list.innerHTML = '';
+      blocks.forEach((block, idx) => {
+        const badgeClass = categoryColors[block.category] || categoryColors['Kantor'];
+        const item = document.createElement('div');
+        item.className = `flex items-center justify-between gap-3 p-2.5 sm:p-3 rounded-lg border transition ${block.done ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-900/90 border-slate-700/80'}`;
+        item.innerHTML = `
+          <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+            <input type="checkbox" ${block.done ? 'checked' : ''} onchange="toggleBlock(${idx})" class="mt-1 sm:mt-0 w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0" />
+            <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 min-w-0 flex-1">
+              <span class="font-mono text-xs text-emerald-400 shrink-0">${block.time}</span>
+              <span class="text-sm leading-snug ${block.done ? 'checked-text' : 'text-slate-100'}">${block.title}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[11px] px-2 py-0.5 rounded border ${badgeClass}">${block.category}</span>
+            <button onclick="deleteBlock(${idx})" title="Hapus blok" class="text-slate-500 hover:text-rose-400 text-xs px-1.5 py-1">✕</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderAllUI() {
+      updateModeButtonUI();
+      loadPrioritiesUI();
+      renderBlocks();
+      updateProgressUI();
+    }
+
+    function toggleBlock(idx) {
+      blocks[idx].done = !blocks[idx].done;
+      renderBlocks();
+      scheduleCloudPush();
+    }
+
+    function addBlock(e) {
+      e.preventDefault();
+      const time = document.getElementById('newTime').value.trim();
+      const title = document.getElementById('newTitle').value.trim();
+      const category = document.getElementById('newCategory').value;
+      if (!time || !title) return;
+      blocks.push({ id: Date.now(), time, title, category, done: false });
+      document.getElementById('newTime').value = '';
+      document.getElementById('newTitle').value = '';
+      renderBlocks();
+      scheduleCloudPush();
+    }
+
+    function deleteBlock(idx) {
+      blocks.splice(idx, 1);
+      renderBlocks();
+      scheduleCloudPush();
+    }
+
+    function resetToCurrentModeTemplate() {
+      const modeName = isDinasLuar ? 'Mode Dinas Luar' : 'Mode Kantor Normal';
+      if (confirm(`Kembalikan daftar blok waktu ke template awal (${modeName})?`)) {
+        const template = isDinasLuar ? dinasLuarBlocksTemplate : normalBlocksTemplate;
+        blocks = JSON.parse(JSON.stringify(template));
+        renderBlocks();
+        scheduleCloudPush();
+      }
+    }
+
+    // --- 6. LOGIKA TIMER POMODORO & AUDIO BEEP ---
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+    let isRunning = false;
+    let currentMode = 'focus';
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+      const secs = (timerSeconds % 60).toString().padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+      document.title = isRunning ? `(${mins}:${secs}) Daily Focus` : 'Daily Focus — Time Blocking & Pomodoro';
+    }
+
+    function setTimerMode(mode) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      currentMode = mode;
+      timerSeconds = mode === 'focus' ? 25 * 60 : 5 * 60;
+      document.getElementById('btnStartPause').textContent = 'Mulai';
+      document.getElementById('timerStatus').textContent = mode === 'focus' ? 'Siap untuk 1 sesi fokus penuh (25 menit)' : 'Waktunya jeda sebentar (5 menit)';
+
+      document.getElementById('btnModeFocus').className = mode === 'focus'
+        ? 'px-2.5 py-1 text-xs rounded-md bg-emerald-600 text-white font-medium'
+        : 'px-2.5 py-1 text-xs rounded-md bg-slate-700 text-slate-300 hover:bg-slate-600';
+      document.getElementById('btnModeBreak').className = mode === 'break'
+        ? 'px-2.5 py-1 text-xs rounded-md bg-sky-600 text-white font-medium'
+        : 'px-2.5 py-1 text-xs rounded-md bg-slate-700 text-slate-300 hover:bg-slate-600';
+
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('btnStartPause');
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        btn.textContent = 'Lanjutkan';
+        document.getElementById('timerStatus').textContent = 'Timer dijeda';
+      } else {
+        isRunning = true;
+        btn.textContent = 'Jeda';
+        document.getElementById('timerStatus').textContent = currentMode === 'focus' ? 'Sedang fokus — hindari distraksi!' : 'Sedang istirahat...';
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            btn.textContent = 'Mulai';
+            playBeep();
+            document.getElementById('timerStatus').textContent = currentMode === 'focus' ? 'Sesi fokus selesai! Ambil istirahat 5 menit.' : 'Istirahat selesai! Siap kembali fokus.';
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      setTimerMode(currentMode);
+    }
+
+    // --- JALANKAN SAAT HALAMAN DIBUKA ---
+    renderAllUI();
+    updateTimerUI();
+    pullFromCloud();
+  </script>
+</body>
+</html>
